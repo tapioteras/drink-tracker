@@ -1,0 +1,10 @@
+{
+  "name": "Tikka – juomaseuranta",
+  "short_name": "Tikka",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FFF8EC",
+  "theme_color": "#C4122F",
+  "lang": "fi",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

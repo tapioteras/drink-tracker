@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#C4122F">
+  <meta name="description" content="Tikka – juomaseuranta ja promillearvio">
+  <title>Tikka – juomaseuranta</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <a class="ohita" href="#sisalto">Siirry sisältöön</a>
+  <header class="yla">
+    <div class="yla-rivi">
+      <span class="logo">Tikka</span>
+      <button class="profiili-nappi" data-n="profiili" aria-label="Profiili ja asetukset">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+      </button>
+    </div>
+    <div id="otsikko-tila" class="otsikko-tila"></div>
+  </header>
+
+  <main id="sisalto">
+    <section data-nakyma="tanaan">
+      <div class="kortti" id="kayra" aria-label="Promillekäyrä"></div>
+
+      <form id="haku-lomake" class="haku" role="search">
+        <label for="haku">Lisää juoma</label>
+        <input id="haku" type="search" placeholder="Hae: lonkero, Karhu, punaviini…" autocomplete="off" enterkeyhint="search">
+      </form>
+      <ul id="tulokset" class="tulokset" aria-label="Hakutulokset"></ul>
+      <div id="valinta" class="kortti valinta" hidden></div>
+
+      <div class="otsikko-rivi"><h2>Viimeiset 36 h</h2><span id="lista-yht"></span></div>
+      <ul id="lista" class="lista"></ul>
+      <p class="vastuu">Promillet ovat laskennallisia arvioita (Widmark + Watson), ja todellinen arvo voi poiketa paljon. Älä käytä arviota ajokunnon arviointiin.</p>
+    </section>
+
+    <section data-nakyma="historia" hidden>
+      <h1>Historia</h1>
+      <div id="h-valit" class="napit" role="group" aria-label="Aikaväli"></div>
+      <div id="h-oma" class="kentat kaksi" hidden>
+        <label>Alkaen<input id="h-alku" type="date"></label>
+        <label>Päättyen<input id="h-loppu" type="date"></label>
+      </div>
+      <div class="kortti">
+        <div class="otsikko-rivi"><h2>Annokset päivittäin</h2><small>1 annos = 12 g alkoholia</small></div>
+        <div id="h-kaavio"></div>
+        <div id="h-luvut" class="luvut"></div>
+        <p id="h-riski" class="huomio-teksti"></p>
+      </div>
+
+      <h2>Vie tiedot</h2>
+      <button class="ensisijainen vihrea" id="vie-terveys">Apple Terveys (pikakomento)</button>
+      <div class="kentat kaksi">
+        <button class="toissijainen" id="vie-csv">CSV-tiedosto</button>
+        <button class="toissijainen" id="vie-json">JSON-varmuuskopio</button>
+      </div>
+      <details class="ohje">
+        <summary>Näin juomat siirtyvät Apple Terveyteen</summary>
+        <p>Selain ei voi kirjoittaa Apple Terveyteen suoraan, joten siirto tehdään iPhonen Pikakomennoilla kerran tehtävällä pikakomennolla <b>Tikka → Terveys</b>:</p>
+        <ol>
+          <li>Pikakomennot → uusi pikakomento → nimeksi <i>Tikka → Terveys</i>, ja asetuksista <i>Näytä jakotaulukossa</i> (tyyppi: Tiedostot).</li>
+          <li>Toiminto <i>Hae sanakirja syötteestä</i> (Pikakomennon syöte).</li>
+          <li><i>Hae sanakirjan arvo</i> avaimelle <code>juomat</code>.</li>
+          <li><i>Toista kullekin kohteelle</i>: <i>Kirjaa terveysnäyte</i> → tyyppi <i>Alkoholijuomat</i>, arvo = kohteen <code>annokset</code>, päivämäärä = kohteen <code>aika</code>.</li>
+        </ol>
+        <p>Paina sitten tässä <b>Apple Terveys</b> ja valitse jakotaulukosta pikakomento. Terveys laskee alkoholijuomat annoksina.</p>
+      </details>
+      <label class="toissijainen tiedosto">Tuo JSON-varmuuskopio<input id="tuo-json" type="file" accept="application/json,.json"></label>
+    </section>
+
+    <section data-nakyma="profiili" hidden>
+      <h1>Profiili</h1>
+      <div class="kortti" id="profiili-lomake"></div>
+      <h2>Tili</h2>
+      <div class="kortti" id="tili"></div>
+      <h2>Alkon valikoima</h2>
+      <div class="kortti">
+        <p class="selite">Alko julkaisee koko valikoimansa hinnastona. Lataa se selaimella Alkon sivulta ja tuo tähän, niin kaikki Alkon tuotteet (myös kaupoista tutut oluet, siiderit ja lonkerot) löytyvät hausta.</p>
+        <ol class="selite">
+          <li>Avaa <a href="https://www.alko.fi/valikoimat-ja-hinnasto/hinnasto" target="_blank" rel="noopener">alko.fi › Hinnasto</a> ja lataa hinnasto Excel-tiedostona (xlsx).</li>
+          <li>Valitse ladattu tiedosto alta.</li>
+        </ol>
+        <label class="ensisijainen tiedosto">Tuo Alkon hinnasto (xlsx)<input id="alko-tiedosto" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+        <p id="alko-tila" class="selite"></p>
+      </div>
+      <p class="vastuu">Kauppojen tuotetiedot: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL). S- ja K-ryhmällä ei ole avointa tuoterajapintaa. Tikka-maskotti on sovelluksen oma piirros.</p>
+    </section>
+  </main>
+
+  <nav class="ala" aria-label="Päävalikko">
+    <button data-n="tanaan">Tänään</button>
+    <button data-n="historia">Historia</button>
+    <button data-n="profiili">Profiili</button>
+  </nav>
+  <div id="ilmoitus" class="ilmoitus" role="status" hidden></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

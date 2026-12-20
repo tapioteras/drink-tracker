@@ -1,0 +1,128 @@
+:root {
+  --punainen: #C4122F; --punainen-tumma: #A50E26; --vihrea: #2F7A3B; --vihrea-tumma: #1F5A29;
+  --kerma: #FFF8EC; --muste: #1D1B18; --harmaa: #5C564C; --raja: #E2D8C3; --kulta: #E8B23A;
+  --otsikko: 'Bricolage Grotesque', system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--kerma); color: var(--muste); font: 400 16px/1.45 Inter, system-ui, sans-serif;
+  padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+a { color: var(--punainen-tumma); }
+h1, h2 { font-family: var(--otsikko); margin: 18px 0 10px; letter-spacing: -0.01em; }
+h1 { font-size: 30px; font-weight: 800; }
+h2 { font-size: 18px; font-weight: 700; }
+.ohita { position: absolute; left: -999px; }
+.ohita:focus { left: 8px; top: 8px; background: #fff; padding: 8px; z-index: 9; }
+:focus-visible { outline: 3px solid var(--kulta); outline-offset: 2px; }
+
+.yla { background: var(--punainen); color: var(--kerma); padding: calc(14px + env(safe-area-inset-top)) 20px 18px; }
+.yla-rivi { display: flex; justify-content: space-between; align-items: center; max-width: 640px; margin: 0 auto; }
+.logo { font-family: var(--otsikko); font-weight: 800; font-size: 24px; }
+.profiili-nappi { width: 44px; height: 44px; border-radius: 22px; border: 2px solid var(--kerma); background: transparent; color: var(--kerma);
+  display: grid; place-items: center; cursor: pointer; }
+.otsikko-tila { display: flex; align-items: center; gap: 14px; max-width: 640px; margin: 10px auto 0; }
+.lukema .pieni { font-size: 13px; opacity: .92; }
+.lukema .iso { font-family: var(--otsikko); font-weight: 800; font-size: 56px; line-height: 1; margin: 2px 0 4px; }
+.lukema .rivi { font-weight: 600; font-size: 15px; }
+.maskotti { flex: none; overflow: visible; }
+.maskotti .lintu { transition: transform .4s; }
+.maskotti.humala .lintu { animation: hoiperrus 3s ease-in-out infinite; transform-origin: 48px 70px; }
+.maskotti.nokkii .paa { animation: nokkaus .5s ease-in-out 2; transform-origin: 44px 40px; }
+@keyframes nokkaus { 50% { transform: rotate(-16deg) translateX(-3px); } }
+@keyframes hoiperrus { 50% { transform: rotate(-4deg); } }
+@media (prefers-reduced-motion: reduce) { .maskotti .lintu, .maskotti .paa { animation: none !important; transition: none; } }
+
+main { max-width: 640px; margin: 0 auto; padding: 0 16px 24px; }
+.kortti { background: #fff; border: 1px solid var(--raja); border-radius: 18px; padding: 14px 16px; margin: 14px 0; }
+.kayra { width: 100%; height: auto; display: block; }
+.kayra .viiva { fill: none; stroke: var(--punainen); stroke-width: 3; stroke-linejoin: round; }
+.kayra .alue { fill: var(--punainen); opacity: .08; }
+.kayra .raja { stroke: var(--kulta); stroke-dasharray: 5 5; stroke-width: 2; }
+.kayra .nyt { stroke: var(--muste); stroke-width: 1.5; opacity: .5; }
+.kayra .huippu { fill: var(--punainen); stroke: #fff; stroke-width: 3; }
+.akseli, .rajateksti { font: 500 12px Inter, sans-serif; fill: var(--harmaa); }
+.selite { font-size: 13px; color: var(--harmaa); margin: 6px 0; }
+.tyhja { color: var(--harmaa); font-size: 14px; }
+
+.haku { display: flex; flex-direction: column; gap: 6px; margin-top: 18px; }
+.haku label { font-weight: 700; font-family: var(--otsikko); font-size: 18px; }
+.haku input { height: 52px; border-radius: 14px; border: 2px solid var(--muste); padding: 0 16px; font: 500 17px Inter, sans-serif; background: #fff; }
+.tulokset { list-style: none; margin: 8px 0 0; padding: 0; background: #fff; border: 1px solid var(--raja); border-radius: 14px; overflow: hidden; }
+.tulokset:empty { display: none; }
+.tulokset li + li { border-top: 1px solid #F0E8D6; }
+.tulos { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 14px; border: 0; background: transparent;
+  text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.tulos:hover { background: #FFF3DF; }
+.tulos .nimi { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.tulos .nimi b { font-weight: 600; font-size: 15px; }
+.tulos small { font-size: 12.5px; color: var(--harmaa); }
+.tulos .plus { color: var(--vihrea); font-size: 26px; font-weight: 700; }
+.tagi { font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px; flex: none; }
+.tagi.alko { background: #FDE3E7; color: #8A0B20; }
+.tagi.kauppa { background: #E1F0E3; color: var(--vihrea-tumma); }
+.tagi.oma { background: #F3EBDA; color: #5A3A22; }
+.verkko { padding: 10px 14px; font-size: 13px; color: var(--harmaa); }
+
+.valinta-otsikko { display: flex; justify-content: space-between; align-items: center; font-size: 17px; }
+.kentat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.kentat.kaksi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--harmaa); }
+label.leveä { margin: 10px 0; }
+input, select { height: 46px; border-radius: 12px; border: 1.5px solid #B8AD96; padding: 0 12px; font: 500 16px Inter, sans-serif; color: var(--muste); background: #fff; min-width: 0; }
+input[type=range] { height: 32px; padding: 0; accent-color: var(--punainen); border: 0; }
+.valinta-rivi { flex-direction: row; align-items: center; gap: 10px; font-size: 15px; color: var(--muste); margin: 8px 0; }
+.valinta-rivi input { width: 22px; height: 22px; accent-color: var(--vihrea); }
+.napit { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.pilleri { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid var(--muste); background: transparent; font: 600 14px Inter, sans-serif;
+  color: var(--muste); cursor: pointer; }
+.pilleri.valittu { background: var(--muste); color: var(--kerma); }
+.napit.pienet .pilleri { min-height: 40px; font-size: 13px; padding: 0 12px; }
+.ensisijainen, .toissijainen { min-height: 52px; width: 100%; border-radius: 14px; font: 700 16px Inter, sans-serif; cursor: pointer; display: flex;
+  align-items: center; justify-content: center; text-align: center; }
+.ensisijainen { border: 0; background: var(--punainen); color: #fff; }
+.ensisijainen:hover { background: var(--punainen-tumma); }
+.ensisijainen.vihrea { background: var(--vihrea); }
+.ensisijainen.vihrea:hover { background: var(--vihrea-tumma); }
+.toissijainen { border: 2px solid var(--muste); background: transparent; color: var(--muste); }
+.tiedosto { position: relative; margin: 12px 0; flex-direction: row; }
+.tiedosto input { position: absolute; inset: 0; opacity: 0; cursor: pointer; height: auto; }
+.linkki { border: 0; background: none; color: var(--punainen-tumma); font: 600 15px Inter, sans-serif; min-height: 44px; cursor: pointer; text-decoration: underline; }
+
+.otsikko-rivi { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.otsikko-rivi span, .otsikko-rivi small { color: var(--harmaa); font-size: 13px; }
+.lista { list-style: none; padding: 0; margin: 0; }
+.lista li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--raja); font-size: 14.5px; }
+.lista .g { color: var(--harmaa); white-space: nowrap; display: flex; align-items: center; gap: 4px; }
+.poista { width: 44px; height: 44px; border: 0; background: none; font-size: 22px; color: var(--harmaa); cursor: pointer; }
+.poista:hover { color: var(--punainen); }
+.vastuu { font-size: 12px; color: var(--harmaa); margin-top: 22px; }
+
+.pylvaat { width: 100%; height: auto; display: block; }
+.pylvaat .vahan { fill: var(--vihrea); }
+.pylvaat .paljon { fill: var(--punainen); }
+.pylvaat .nolla { fill: var(--raja); }
+.pylvaat .ruudukko { stroke: #F0E8D6; }
+.luvut { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.luvut div { display: flex; flex-direction: column; }
+.luvut b { font-family: var(--otsikko); font-weight: 800; font-size: 22px; }
+.luvut b.punainen { color: var(--punainen-tumma); }
+.luvut span { font-size: 12px; color: var(--harmaa); }
+.huomio-teksti { color: var(--punainen-tumma); font-size: 13px; font-weight: 600; margin: 8px 0 0; }
+.huomio { background: #FFF0C9; border-radius: 10px; padding: 10px 12px; margin-top: 0; font-size: 14px; }
+.ohje { background: #fff; border: 1px solid var(--raja); border-radius: 14px; padding: 12px 14px; margin: 12px 0; font-size: 14px; }
+.ohje summary { font-weight: 700; cursor: pointer; min-height: 28px; }
+code { background: #F3EBDA; padding: 1px 5px; border-radius: 4px; }
+
+nav.ala { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(3, 1fr); background: #fff;
+  border-top: 1px solid var(--raja); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+nav.ala button { min-height: 60px; border: 0; background: none; font: 500 15px Inter, sans-serif; color: var(--muste); cursor: pointer; }
+nav.ala button[aria-current=page] { font-weight: 800; color: var(--punainen-tumma); box-shadow: inset 0 3px 0 var(--punainen); }
+.ilmoitus { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); background: var(--muste);
+  color: var(--kerma); padding: 10px 18px; border-radius: 22px; font-weight: 600; z-index: 6; }
+
+@media (max-width: 420px) {
+  .lukema .iso { font-size: 46px; }
+  .luvut { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .valinta .kentat.kaksi { grid-template-columns: 1fr; }
+}

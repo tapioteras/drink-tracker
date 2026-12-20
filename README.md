@@ -1,1 +1,66 @@
-# drink-tracker
+# Tikka – juomaseuranta
+
+Tikka on selainsovellus, johon kirjataan juodut juomat. Se arvioi promillet kehon mittojen perusteella ja laskee, milloin alkoholi on poistunut elimistöstä. Historia näytetään kaaviona, ja tiedot voi viedä tiedostona tai Apple Terveyteen.
+
+Sovellus: https://tapioteras.github.io/drink-tracker/
+
+## Ominaisuudet
+
+- **Pikahaku** hakee juomia neljästä lähteestä:
+  - yleiset perusjuomat (olut, siideri, lonkero, viinilasit, viina-annokset)
+  - kauppojen tuotteet [Open Food Factsista](https://world.openfoodfacts.org) (ODbL): tilannekuva sovelluksessa sekä live-haku
+  - Alkon koko valikoima
+  - omat viimeksi juodut juomat
+- **Alkon valikoima:** lataa Alkon hinnasto xlsx-tiedostona alko.fi:stä ja tuo se Profiili-sivulla. Sovellus lukee tiedoston selaimessa ja tallentaa sen laitteelle (IndexedDB). Alko estää automaattisen latauksen, joten tiedosto ladataan itse.
+- **S- ja K-ryhmä:** niillä ei ole avointa tuoterajapintaa. Kauppojen tuotteet tulevat Open Food Factsista ja Alkon hinnastosta, jossa on samat oluet, siiderit ja lonkerot.
+- **Juomisaika:** valitse juuri nyt, tarkka aika tai aikaväli (esim. "eilen illalla 19–24"). Aikavälillä juomat jaetaan tasaisesti välin ajalle.
+- **Promillearvio:**
+  - Kehon vesimäärä lasketaan Watsonin kaavalla (sukupuoli, ikä, pituus, paino), ja alkoholin jakautuminen Widmarkin mallilla.
+  - Imeytyminen on ensimmäisen kertaluvun prosessi: puoliintumisaika on 8 min tyhjällä vatsalla ja 20 min ruoan kanssa.
+  - Poisto on Michaelis–Menten-tyyppinen. Oletus on 1 g / 10 kg / h, ja nopeutta voi säätää.
+  - Sovellus näyttää promillet nyt, huipun, ajan alle 0,5 promillen ja selviämisajan.
+- **Historia:**
+  - annokset päivittäin 7, 14, 30 tai 90 vuorokauden ajalta tai omalta aikaväliltä (1 annos = 12 g alkoholia)
+  - nollapäivät ja korkein huippu
+  - Käypä hoito -suosituksen riskirajat
+- **Vienti:**
+  - CSV (suomalainen Excel)
+  - JSON-varmuuskopio, joka voidaan myös tuoda takaisin
+  - Apple Terveys -tiedosto pikakomentoa varten, ks. alla
+- **Google-kirjautuminen (Firebase):** profiili (paino, pituus jne.) ja juomat synkronoituvat tilille. Firestore-säännöt sallivat käyttäjälle pääsyn vain omiin tietoihinsa. Ilman Firebase-asetuksia tiedot pysyvät vain laitteella.
+
+Promillet ovat laskennallisia arvioita. Älä käytä niitä ajokunnon arviointiin.
+
+## Apple Terveys
+
+Selain ei voi kirjoittaa HealthKitiin. Siksi siirto tehdään iPhonen Pikakomennoilla. Kun painat Historia-sivulla **Apple Terveys**, sovellus jakaa tiedoston `tikka-terveys.json` muotoa `{"juomat":[{"aika","annokset",...}]}`.
+
+Tee kerran pikakomento *Tikka → Terveys*:
+1. Ota pikakomennon asetuksista käyttöön *Näytä jakotaulukossa* (tyyppi: Tiedostot).
+2. Lisää toiminto *Hae sanakirja syötteestä*.
+3. Lisää *Hae sanakirjan arvo* avaimelle `juomat`.
+4. Lisää *Toista kullekin*, ja sen sisään *Kirjaa terveysnäyte*: tyyppi *Alkoholijuomat*, arvo `annokset`, päivämäärä `aika`.
+
+## Kehitys
+
+```sh
+npm install
+npm run dev        # http://localhost:5173/drink-tracker/
+npm test           # promillemallin ja xlsx-lukijan testit
+npm run off        # päivittää Open Food Facts -tilannekuvan (public/data/kauppa-off.json)
+```
+
+Julkaisu GitHub Pagesiin: `npm run deploy` (testit, build ja `dist/` haaraan `gh-pages`). Valmis GitHub Actions -työnkulku on tiedostossa `docs/github-pages-workflow.yml`. Siirrä se kansioon `.github/workflows/`, jos haluat julkaisun jokaisesta pushista.
+
+### Google-kirjautumisen käyttöönotto
+
+1. Luo Firebase-projekti, tai käytä olemassa olevaa, ja lisää siihen web-sovellus.
+2. Ota käyttöön Authentication → Google ja Firestore.
+3. Lisää valtuutetuksi domainiksi `tapioteras.github.io`.
+4. Julkaise säännöt: `firebase deploy --only firestore:rules --project <id>` (`firestore.rules`).
+5. Kirjoita arvot tiedostoon `.env.local`: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID` ja `VITE_FIREBASE_APP_ID`. Nämä ovat julkisia web-asetuksia, eivät salaisuuksia.
+6. Aja `npm run deploy`.
+
+## Maskotti
+
+Tikka on sovelluksen oma piirros. Värit (punainen ja vihreä tikka) ovat 90-luvun Woodpecker-siiderin henkiset, mutta sovellus ei käytä brändin nimeä eikä logoa.
