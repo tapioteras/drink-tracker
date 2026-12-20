@@ -1,21 +1,26 @@
 // Publish dist/ to the gh-pages branch (GitHub Pages serves it at /drink-tracker/).
+// Each deploy is a normal commit on top of gh-pages (no force-push).
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const git = (args, cwd) => execFileSync('git', args, { cwd, stdio: 'inherit' });
+const run = (args, cwd, quiet) => execFileSync('git', args, { cwd, stdio: quiet ? 'pipe' : 'inherit' });
 const remote = execFileSync('git', ['remote', 'get-url', 'origin']).toString().trim();
+const [name, email] = execFileSync('git', ['log', '-1', '--format=%an%n%ae']).toString().trim().split('\n');
 const dir = mkdtempSync(join(tmpdir(), 'tikka-pages-'));
 try {
+  let exists = true;
+  try { run(['clone', '-q', '--depth', '1', '--branch', 'gh-pages', remote, dir], undefined, true); } catch { exists = false; }
+  if (!exists) run(['init', '-q', '-b', 'gh-pages'], dir);
+  for (const f of readdirSync(dir)) if (f !== '.git') rmSync(join(dir, f), { recursive: true, force: true });
   cpSync('dist', dir, { recursive: true });
   writeFileSync(join(dir, '.nojekyll'), '');
-  git(['init', '-q', '-b', 'gh-pages'], dir);
-  git(['add', '-A'], dir);
-  const author = execFileSync('git', ['log', '-1', '--format=%an%n%ae']).toString().trim().split('\n');
-  git(['-c', `user.name=${author[0]}`, '-c', `user.email=${author[1]}`, 'commit', '-q', '-m', 'Deploy ' + new Date().toISOString()], dir);
-  // gh-pages holds only build output, so it is replaced on every deploy
-  git(['push', '-q', '--force', remote, 'gh-pages'], dir);
+  run(['add', '-A'], dir);
+  try {
+    run(['-c', `user.name=${name}`, '-c', `user.email=${email}`, 'commit', '-q', '-m', 'Deploy ' + new Date().toISOString()], dir);
+  } catch { console.log('Ei muutoksia julkaistavaksi.'); process.exit(0); }
+  run(['push', '-q', remote, 'HEAD:gh-pages'], dir);
   console.log('Julkaistu: https://tapioteras.github.io/drink-tracker/');
 } finally {
   rmSync(dir, { recursive: true, force: true });
