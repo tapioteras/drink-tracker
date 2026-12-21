@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "node --test test/",
     "off": "node tools/off-snapshot.mjs",
-    "deploy": "npm test && vite build && node tools/deploy-gh-pages.mjs"
+    "deploy": "npm test && BASE=/ vite build && firebase deploy --only hosting,firestore:rules",
+    "deploy:gh-pages": "npm test && vite build && node tools/deploy-gh-pages.mjs"
   },
   "devDependencies": {
     "vite": "^8.4.4"

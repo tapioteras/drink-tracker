@@ -2,7 +2,7 @@
 
 Tikka on selainsovellus, johon kirjataan juodut juomat. Se arvioi promillet kehon mittojen perusteella ja laskee, milloin alkoholi on poistunut elimistöstä. Historia näytetään kaaviona, ja tiedot voi viedä tiedostona tai Apple Terveyteen.
 
-Sovellus: https://tapioteras.github.io/drink-tracker/
+Sovellus julkaistaan Firebase Hostingiin, kun Tikalle on luotu oma Firebase-projekti (tammikuu 2027). Siihen asti sitä ajetaan paikallisesti: `npm run build && npx vite preview --host 0.0.0.0 --port 4180` → `http://<koneen-ip>:4180/drink-tracker/`.
 
 ## Ominaisuudet
 
@@ -50,16 +50,15 @@ npm test           # promillemallin ja xlsx-lukijan testit
 npm run off        # päivittää Open Food Facts -tilannekuvan (public/data/kauppa-off.json)
 ```
 
-Julkaisu GitHub Pagesiin: `npm run deploy` (testit, build ja `dist/` haaraan `gh-pages`). Valmis GitHub Actions -työnkulku on tiedostossa `docs/github-pages-workflow.yml`. Siirrä se kansioon `.github/workflows/`, jos haluat julkaisun jokaisesta pushista.
+Julkaisu: `npm run deploy` ajaa testit, buildaa juuripolkuun (`BASE=/`) ja julkaisee Firebase Hostingiin sekä Firestore-säännöt (`firebase.json`). Varalla: `npm run deploy:gh-pages` (GitHub Pages, polku `/drink-tracker/`) ja Actions-työnkulku `docs/github-pages-workflow.yml`.
 
 ### Google-kirjautumisen käyttöönotto
 
-1. Luo Firebase-projekti, tai käytä olemassa olevaa, ja lisää siihen web-sovellus.
+1. Luo Firebase-projekti (`firebase projects:create <id>`), lisää siihen web-sovellus ja kirjaa projekti: `firebase use --add`.
 2. Ota käyttöön Authentication → Google ja Firestore.
-3. Lisää valtuutetuksi domainiksi `tapioteras.github.io`.
-4. Julkaise säännöt: `firebase deploy --only firestore:rules --project <id>` (`firestore.rules`).
-5. Kirjoita arvot tiedostoon `.env.local`: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID` ja `VITE_FIREBASE_APP_ID`. Nämä ovat julkisia web-asetuksia, eivät salaisuuksia.
-6. Aja `npm run deploy`.
+3. Hosting-domainit (`<id>.web.app`, `<id>.firebaseapp.com`) ovat valmiiksi sallittuja. Lisää vain mahdollinen oma domain.
+4. Kirjoita arvot tiedostoon `.env.local`: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID` ja `VITE_FIREBASE_APP_ID`. Nämä ovat julkisia web-asetuksia, eivät salaisuuksia.
+5. Aja `npm run deploy` (julkaisee myös säännöt).
 
 ## Maskotti
 
