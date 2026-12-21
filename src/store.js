@@ -12,7 +12,7 @@ let fb = null;           // {auth, db, fs, user}
 function lue() {
   try {
     const d = JSON.parse(localStorage.getItem(AVAIN));
-    if (d) return { profiili: { ...OLETUSPROFIILI, ...d.profiili }, juomat: d.juomat || [], profiiliAsetettu: !!d.profiiliAsetettu };
+    if (d) return { ...d, profiili: { ...OLETUSPROFIILI, ...d.profiili }, juomat: d.juomat || [], profiiliAsetettu: !!d.profiiliAsetettu };
   } catch { /* corrupted -> defaults */ }
   return { profiili: { ...OLETUSPROFIILI }, juomat: [], profiiliAsetettu: false };
 }
@@ -52,6 +52,37 @@ export function paivitaProfiili(p) {
   tallenna();
   if (fb?.user) fb.fs.setDoc(fb.fs.doc(fb.db, 'users', fb.user.uid), { profiili: tila.profiili, muokattu: tila.profiiliMuokattu }, { merge: true });
 }
+
+// ---------------------------------------------------------------- Apple Health export batches
+// A batch is pending until confirmed (by the Shortcut opening ?terveysOk=<id>, or by the user). Only confirmed
+// drinks get j.terveys = timestamp, so the next export contains only drinks not yet in Apple Health.
+export const terveysEra = () => tila.terveysEra || null;
+
+export function aloitaTerveysEra(ids) {
+  tila.terveysEra = { id: uusiId(), ids, luotu: Date.now() };
+  tallenna();
+  return tila.terveysEra;
+}
+
+export function vahvistaTerveysEra(id) {
+  const era = tila.terveysEra;
+  if (!era || era.id !== id) return 0;
+  const nyt = Date.now(), ids = new Set(era.ids);
+  const merkityt = tila.juomat.filter((j) => ids.has(j.id));
+  merkityt.forEach((j) => Object.assign(j, { terveys: nyt, muokattu: nyt }));
+  tila.terveysEra = null;
+  tila.terveysViimeksi = { aika: nyt, maara: merkityt.length };
+  tallenna();
+  merkityt.forEach(pilveen);
+  return merkityt.length;
+}
+
+export function peruTerveysEra() {
+  tila.terveysEra = null;
+  tallenna();
+}
+
+export const terveysViimeksi = () => tila.terveysViimeksi || null;
 
 export function tuoJuomat(lista) {
   const ids = new Set(tila.juomat.map((j) => j.id));

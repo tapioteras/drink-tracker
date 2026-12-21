@@ -173,7 +173,7 @@ function renderLista() {
   const yht = lista.reduce((s, j) => s + j.g, 0);
   $('#lista-yht').textContent = lista.length ? `${fi(yht / ANNOS_G)} annosta` : '';
   $('#lista').innerHTML = lista.length ? lista.map((j) => `<li>
-      <span>${paivaJaKlo(j.t)} · ${esc(j.nimi)} ${kokoTeksti(j.ml)} ${fi(j.pct)} %${j.vali ? ' <small>(aikaväli)</small>' : ''}</span>
+      <span>${paivaJaKlo(j.t)} · ${esc(j.nimi)} ${kokoTeksti(j.ml)} ${fi(j.pct)} %${j.vali ? ' <small>(aikaväli)</small>' : ''}${j.terveys ? ' <small class="terveys-merkki" title="Viety Apple Terveyteen">♥ Terveys</small>' : ''}</span>
       <span class="g">${fi(j.g)} g <button class="poista" data-id="${j.id}" aria-label="Poista ${esc(j.nimi)} klo ${klo(j.t)}">×</button></span></li>`).join('')
     : '<li class="tyhja">Ei juomia viimeisen 36 tunnin aikana.</li>';
 }
@@ -224,8 +224,51 @@ function renderHistoria() {
     <div><b class="${huippu >= 1 ? 'punainen' : ''}">${fi(huippu, 2)} ‰</b><span>korkein huippu</span></div>`;
   const nainen = S.haeTila().profiili.sukupuoli === 'nainen';
   const [korkea, kohtalainen] = nainen ? [16, 7] : [24, 14];   // Käypä hoito, annosta / viikko
+  renderTerveys();
   $('#h-riski').textContent = viikossa >= korkea ? `Keskimääräinen viikkokulutus ylittää korkean riskin rajan (${korkea} annosta).`
     : viikossa >= kohtalainen ? `Keskimääräinen viikkokulutus on kohtalaisen riskin tasolla (yli ${kohtalainen} annosta).` : '';
+}
+
+// ---------------------------------------------------------------- Apple Terveys
+const viemattomat = () => S.juomat().filter((j) => !j.terveys);
+
+function renderTerveys() {
+  const kaikki = S.juomat(), uudet = viemattomat(), era = S.terveysEra(), viim = S.terveysViimeksi();
+  $('#terveys-tila').innerHTML = `${kaikki.length - uudet.length} / ${kaikki.length} juomaa viety Terveyteen`
+    + (viim ? ` · viimeksi ${pv(viim.aika)} klo ${klo(viim.aika)} (${viim.maara} kpl)` : '')
+    + (uudet.length ? ` · <b>${uudet.length} uutta odottaa vientiä</b>` : '');
+  $('#vie-terveys').textContent = uudet.length ? `Vie ${uudet.length} uutta juomaa Apple Terveyteen` : 'Ei uusia juomia vietäväksi';
+  $('#vie-terveys').disabled = !uudet.length || !!era;
+  const k = $('#terveys-kuittaus');
+  k.hidden = !era;
+  if (era) {
+    k.innerHTML = `<p><b>Onnistuiko vienti?</b> ${era.ids.length} juomaa lähetettiin pikakomennolle ${pv(era.luotu)} klo ${klo(era.luotu)}.
+      Jos pikakomento palasi Tikkaan itse, vienti kuitattiin jo automaattisesti. Muuten tarkista Terveys-sovelluksesta
+      (Selaa → Ravinto → Alkoholijuomat), näkyvätkö juomat siellä.</p>
+      <div class="kentat kaksi"><button class="ensisijainen vihrea" id="terveys-ok">Kyllä, juomat näkyvät</button>
+      <button class="toissijainen" id="terveys-ei">Ei onnistunut</button></div>`;
+  }
+}
+
+async function vieTerveyteen() {
+  const uudet = viemattomat();
+  if (!uudet.length) return ilmoita('Ei uusia juomia vietäväksi');
+  const era = S.aloitaTerveysEra(uudet.map((j) => j.id));
+  const paluu = location.origin + location.pathname + '?terveysOk=' + era.id;
+  const tulos = await vienti.terveys(uudet, era.id, paluu);
+  if (tulos === 'peruttu') { S.peruTerveysEra(); return ilmoita('Vienti peruttu'); }
+  ilmoita(tulos === 'jaettu' ? 'Valitse jakovalikosta Tikka → Terveys' : 'Tiedosto ladattu – avaa se Tiedostot-sovelluksesta ja jaa pikakomennolle');
+}
+
+function tarkistaPaluu() {
+  const u = new URL(location.href);
+  const id = u.searchParams.get('terveysOk');
+  if (!id) return;
+  u.searchParams.delete('terveysOk');
+  history.replaceState(null, '', u.pathname + u.search + u.hash);
+  const n = S.vahvistaTerveysEra(id);
+  vaihdaNakyma('historia');
+  ilmoita(n ? `Vienti kuitattu: ${n} juomaa on nyt Apple Terveydessä` : 'Tämä vienti oli jo kuitattu');
 }
 
 // ---------------------------------------------------------------- Profiili
@@ -313,17 +356,20 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (b.id === 'lisaa') { lisaaValittu(); return ilmoita('Lisätty'); }
-  if (b.classList.contains('poista')) { S.poistaJuoma(b.dataset.id); return ilmoita('Poistettu'); }
+  if (b.classList.contains('poista')) {
+    const j = S.juomat().find((x) => x.id === b.dataset.id);
+    if (j?.terveys && !confirm('Juoma on jo viety Apple Terveyteen. Tikka ei voi poistaa sitä sieltä: poista se myös Terveys-sovelluksesta käsin (Alkoholijuomat → Näytä kaikki tiedot). Poistetaanko Tikasta?')) return;
+    S.poistaJuoma(b.dataset.id); return ilmoita('Poistettu');
+  }
+  if (b.id === 'terveys-ok') { const era = S.terveysEra(); const n = era ? S.vahvistaTerveysEra(era.id) : 0; return ilmoita(`Kuitattu: ${n} juomaa merkitty viedyksi`); }
+  if (b.id === 'terveys-ei') { S.peruTerveysEra(); return ilmoita('Juomat jäivät odottamaan vientiä – yritä uudelleen'); }
   if (b.dataset.hv) { historiaVali = b.dataset.hv === 'oma' ? 'oma' : Number(b.dataset.hv); return renderHistoria(); }
   if (b.id === 'p-tallenna') return tallennaProfiili();
   if (b.id === 'kirjaudu') { try { await S.kirjaudu(); } catch (err) { ilmoita('Kirjautuminen ei onnistunut'); console.warn(err); } return; }
   if (b.id === 'ulos') { await S.kirjauduUlos(); return renderProfiili(); }
   if (b.id === 'vie-csv') return vienti.csv(S.juomat());
   if (b.id === 'vie-json') return vienti.json(S.juomat(), S.haeTila().profiili);
-  if (b.id === 'vie-terveys') {
-    const tulos = await vienti.terveys(S.juomat());
-    return ilmoita(tulos === 'jaettu' ? 'Jaettu – valitse pikakomento Tikka → Terveys' : tulos === 'ladattu' ? 'Tiedosto ladattu' : 'Peruttu');
-  }
+  if (b.id === 'vie-terveys') return vieTerveyteen();
 });
 
 document.addEventListener('input', (e) => {
@@ -363,4 +409,5 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) rend
 await lataa(import.meta.env.BASE_URL);
 renderHaku();
 vaihdaNakyma(S.haeTila().profiiliAsetettu ? 'tanaan' : 'profiili');
+tarkistaPaluu();
 S.alustaFirebase(() => renderKaikki()).catch((e) => console.warn('Firebase', e));

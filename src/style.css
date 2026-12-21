@@ -126,3 +126,11 @@ nav.ala button[aria-current=page] { font-weight: 800; color: var(--punainen-tumm
   .luvut { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .valinta .kentat.kaksi { grid-template-columns: 1fr; }
 }
+
+.terveys-merkki { color: var(--punainen-tumma); font-weight: 600; white-space: nowrap; }
+.kuittaus { border: 2px solid var(--vihrea); background: #F1F8F1; }
+.kuittaus p { margin: 0 0 4px; font-size: 14px; }
+button:disabled { opacity: .5; cursor: default; }
+.ohje h3 { font-family: var(--otsikko); font-size: 16px; margin: 14px 0 4px; }
+.ohje ol { padding-left: 22px; margin: 6px 0; }
+.ohje li { margin: 4px 0; }

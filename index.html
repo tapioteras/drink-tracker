@@ -55,23 +55,50 @@
         <p id="h-riski" class="huomio-teksti"></p>
       </div>
 
-      <h2>Vie tiedot</h2>
-      <button class="ensisijainen vihrea" id="vie-terveys">Apple Terveys (pikakomento)</button>
+      <h2>Apple Terveys</h2>
+      <p id="terveys-tila" class="selite"></p>
+      <button class="ensisijainen vihrea" id="vie-terveys">Vie Apple Terveyteen</button>
+      <div id="terveys-kuittaus" class="kortti kuittaus" hidden></div>
+      <details class="ohje" id="terveys-ohje">
+        <summary>Ohje: näin juomat siirtyvät Apple Terveyteen</summary>
+        <p>Selainsovellus ei pääse Terveys-tietoihin, joten siirto tehdään iPhonen <b>Pikakomennot</b>-sovelluksella.
+          Tee pikakomento kerran, sen jälkeen siirto on pari napautusta. Tikka vie joka kerta vain juomat, joita ei ole vielä viety.</p>
+        <h3>1. Tee pikakomento (kerran)</h3>
+        <p>Pikakomennot → <b>+</b> → nimeksi <b>Tikka → Terveys</b>. Lisää toiminnot tässä järjestyksessä (hakukentällä löytyvät):</p>
+        <ol>
+          <li><b>Hae sanakirja syötteestä</b> – syötteenä <i>Pikakomennon syöte</i>.</li>
+          <li><b>Aseta muuttuja</b> – nimeksi <code>Tikka</code>.</li>
+          <li><b>Hae sanakirjan arvo</b> – avain <code>juomat</code>, sanakirjana <code>Tikka</code>.</li>
+          <li><b>Toista kullekin kohteelle</b> (edellisen arvo). Silmukan sisään:
+            <ol type="a">
+              <li><b>Hae sanakirjan arvo</b> – avain <code>aika</code>, sanakirjana <i>Toistettava kohde</i>.</li>
+              <li><b>Hae päivämäärät syötteestä</b>.</li>
+              <li><b>Aseta muuttuja</b> – nimeksi <code>Aika</code>.</li>
+              <li><b>Hae sanakirjan arvo</b> – avain <code>annokset</code>, sanakirjana <i>Toistettava kohde</i>.</li>
+              <li><b>Kirjaa terveysnäyte</b> – tyyppi <b>Alkoholijuomat</b>, arvo = <i>Sanakirjan arvo</i>, päivämäärä = <code>Aika</code>.</li>
+            </ol></li>
+          <li>Silmukan jälkeen: <b>Hae sanakirjan arvo</b> – avain <code>paluu</code>, sanakirjana <code>Tikka</code>.</li>
+          <li><b>Avaa URL-osoitteet</b> – avaa Tikan uudelleen ja kuittaa viennin automaattisesti.</li>
+          <li>Pikakomennon asetukset (ⓘ): <b>Näytä jakotaulukossa</b> päälle, syötteeksi <b>Tiedostot</b>.</li>
+        </ol>
+        <p>Ensimmäisellä ajolla iPhone kysyy lupaa kirjoittaa Terveyteen: salli <i>Alkoholijuomat</i>.</p>
+        <h3>2. Siirrä juomat</h3>
+        <ol>
+          <li>Paina yllä <b>Vie Apple Terveyteen</b>.</li>
+          <li>Valitse jakovalikosta <b>Tikka → Terveys</b>. Jos jakovalikko ei aukea (sovellus http-osoitteessa), tiedosto
+            <code>tikka-terveys.json</code> tallentuu <i>Tiedostot › Lataukset</i> -kansioon: avaa se ja jaa pikakomennolle.</li>
+          <li>Pikakomento kirjaa juomat ja palaa Tikkaan, joka kuittaa viennin itse. Jos se ei palaa, kuittaa vienti
+            yllä näkyvällä <b>Kyllä / Ei</b> -napilla tarkistettuasi Terveyden.</li>
+        </ol>
+        <p>Juomat näkyvät Terveydessä: <i>Selaa → Ravinto → Alkoholijuomat</i>. Arvo on annoksia (1 annos = 12 g alkoholia).
+          Viedyt juomat on merkitty listassa ♥-merkillä. Jos poistat viedyn juoman Tikasta, poista se myös Terveydestä käsin.</p>
+      </details>
+
+      <h2>Vie tiedostoon</h2>
       <div class="kentat kaksi">
         <button class="toissijainen" id="vie-csv">CSV-tiedosto</button>
         <button class="toissijainen" id="vie-json">JSON-varmuuskopio</button>
       </div>
-      <details class="ohje">
-        <summary>Näin juomat siirtyvät Apple Terveyteen</summary>
-        <p>Selain ei voi kirjoittaa Apple Terveyteen suoraan, joten siirto tehdään iPhonen Pikakomennoilla kerran tehtävällä pikakomennolla <b>Tikka → Terveys</b>:</p>
-        <ol>
-          <li>Pikakomennot → uusi pikakomento → nimeksi <i>Tikka → Terveys</i>, ja asetuksista <i>Näytä jakotaulukossa</i> (tyyppi: Tiedostot).</li>
-          <li>Toiminto <i>Hae sanakirja syötteestä</i> (Pikakomennon syöte).</li>
-          <li><i>Hae sanakirjan arvo</i> avaimelle <code>juomat</code>.</li>
-          <li><i>Toista kullekin kohteelle</i>: <i>Kirjaa terveysnäyte</i> → tyyppi <i>Alkoholijuomat</i>, arvo = kohteen <code>annokset</code>, päivämäärä = kohteen <code>aika</code>.</li>
-        </ol>
-        <p>Paina sitten tässä <b>Apple Terveys</b> ja valitse jakotaulukosta pikakomento. Terveys laskee alkoholijuomat annoksina.</p>
-      </details>
       <label class="toissijainen tiedosto">Tuo JSON-varmuuskopio<input id="tuo-json" type="file" accept="application/json,.json"></label>
     </section>
 

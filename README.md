@@ -33,13 +33,14 @@ Promillet ovat laskennallisia arvioita. Älä käytä niitä ajokunnon arviointi
 
 ## Apple Terveys
 
-Selain ei voi kirjoittaa HealthKitiin. Siksi siirto tehdään iPhonen Pikakomennoilla. Kun painat Historia-sivulla **Apple Terveys**, sovellus jakaa tiedoston `tikka-terveys.json` muotoa `{"juomat":[{"aika","annokset",...}]}`.
+Selain ei voi kirjoittaa HealthKitiin. Siksi siirto tehdään iPhonen Pikakomennoilla. Tarkat ohjeet ovat sovelluksessa kohdassa Historia → Apple Terveys → *Ohje*.
 
-Tee kerran pikakomento *Tikka → Terveys*:
-1. Ota pikakomennon asetuksista käyttöön *Näytä jakotaulukossa* (tyyppi: Tiedostot).
-2. Lisää toiminto *Hae sanakirja syötteestä*.
-3. Lisää *Hae sanakirjan arvo* avaimelle `juomat`.
-4. Lisää *Toista kullekin*, ja sen sisään *Kirjaa terveysnäyte*: tyyppi *Alkoholijuomat*, arvo `annokset`, päivämäärä `aika`.
+- **Vain uudet juomat:** **Vie Apple Terveyteen** antaa tiedoston `tikka-terveys.json`, jossa on vain juomat, joita ei ole vielä viety:
+  `{"era","paluu","maara","juomat":[{"aika","annokset","grammat","juoma","id"}]}`
+- **Pikakomento *Tikka → Terveys*:** kirjaa jokaisen juoman *Alkoholijuomat*-näytteeksi (arvo = annokset, päivämäärä = aika) ja avaa lopuksi `paluu`-osoitteen (`?terveysOk=<era>`).
+- **Kuittaus:** paluuosoitteen avautuessa Tikka merkitsee erän juomat viedyiksi (`terveys` = aikaleima). Tieto synkronoituu kirjautuneena.
+- **Käsin kuittaus:** jos pikakomento ei palaa, kuittaus tehdään käsin (*Kyllä / Ei onnistunut*). Kuittaamaton erä ei merkitse mitään, vaan juomat jäävät odottamaan seuraavaa vientiä.
+- **Merkintä:** viedyt juomat näkyvät listassa ♥-merkillä ja CSV:n sarakkeessa `apple_terveyteen`. Jos viedyn juoman poistaa Tikasta, sovellus muistuttaa poistamaan sen myös Terveydestä, koska Tikka ei voi poistaa sitä sieltä.
 
 ## Kehitys
 
