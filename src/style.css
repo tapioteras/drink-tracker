@@ -138,3 +138,13 @@ button:disabled { opacity: .5; cursor: default; }
 .siirto p { margin: 4px 0; }
 .napit-rivi { display: flex; gap: 10px; margin-top: 10px; }
 .napit-rivi > * { flex: 1; }
+
+.viikko-rivi { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.viikko-rivi small { color: var(--harmaa); }
+.palkki { height: 10px; border-radius: 5px; background: var(--raja); overflow: hidden; margin: 8px 0 2px; }
+.palkki span { display: block; height: 100%; background: var(--vihrea); border-radius: 5px; }
+.palkki.lahella span { background: #D99A1E; }
+.palkki.yli span { background: var(--punainen); }
+.saato { display: grid; grid-template-columns: auto 44px 44px auto 44px 44px; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 14px; font-weight: 600; }
+.saato span:nth-of-type(2) { padding-left: 10px; }
+.askel { height: 40px; border-radius: 12px; border: 1.5px solid var(--muste); background: transparent; font: 700 20px Inter, sans-serif; color: var(--muste); cursor: pointer; }

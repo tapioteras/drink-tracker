@@ -5,6 +5,7 @@ import { annosPylvaat, klo, promilleKayra, pv } from './chart.js';
 import * as vienti from './export.js';
 import { maskotti } from './mascot.js';
 import * as S from './store.js';
+import { kokoVaihtoehdot, mlAskel, viikonAnnokset, viikot } from './tavoite.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -112,6 +113,13 @@ function renderValinta() {
       <label>Koko (ml)<input id="v-ml" type="number" min="10" max="5000" step="10" value="${valittu.ml}" inputmode="numeric"></label>
       <label>Alkoholi %<input id="v-pct" type="number" min="0.5" max="80" step="0.1" value="${valittu.pct}" inputmode="decimal"></label>
     </div>
+    <div class="saato" role="group" aria-label="Hienosäätö">
+      <span>Koko</span><button class="askel" data-saato="ml" data-suunta="-1" aria-label="Pienempi koko">−</button><button class="askel" data-saato="ml" data-suunta="1" aria-label="Suurempi koko">+</button>
+      <span>Vahvuus</span><button class="askel" data-saato="pct" data-suunta="-1" aria-label="Miedompi">−</button><button class="askel" data-saato="pct" data-suunta="1" aria-label="Vahvempi">+</button>
+    </div>
+    <div class="napit pienet" role="group" aria-label="Valmiit koot">
+      ${kokoVaihtoehdot(valittu).map(([ml, l]) => `<button class="pilleri ${Number(valittu.ml) === ml ? 'valittu' : ''}" data-koko="${ml}">${l}</button>`).join('')}
+    </div>
     <div class="napit" role="group" aria-label="Milloin juotu">
       ${[['nyt', 'Juuri nyt'], ['aika', 'Tarkka aika'], ['vali', 'Aikavälillä']].map(([k, l]) =>
         `<button class="pilleri ${aikaTila === k ? 'valittu' : ''}" data-aika="${k}" aria-pressed="${aikaTila === k}">${l}</button>`).join('')}
@@ -142,8 +150,12 @@ function lueValinta() {
 }
 
 function paivitaYhteenveto() {
-  const { maara, g } = lueValinta();
-  $('#v-yhteenveto').textContent = `${maara} × ${fi(g, 1)} g = ${fi(maara * g / ANNOS_G, 1)} annosta (1 annos = 12 g alkoholia)`;
+  const { maara, ml, g } = lueValinta();
+  const tavoite = S.haeTila().profiili.viikkotavoite;
+  const viikko = viikonAnnokset(S.juomat()) + maara * g / ANNOS_G;
+  $('#v-yhteenveto').textContent = `${maara} × ${fi(g, 1)} g = ${fi(maara * g / ANNOS_G, 1)} annosta (1 annos = 12 g alkoholia)`
+    + (tavoite ? ` · viikko lisäyksen jälkeen ${fi(viikko)} / ${fi(tavoite, 0)}` : '');
+  document.querySelectorAll('#valinta [data-koko]').forEach((b) => b.classList.toggle('valittu', Number(b.dataset.koko) === ml));
 }
 
 function lisaaValittu() {
@@ -172,7 +184,26 @@ function nokkaise() {
   m.classList.remove('nokkii'); void m.getBoundingClientRect(); m.classList.add('nokkii');
 }
 
+/** This week's standard drinks (Mon–Sun) against the weekly goal. */
+function renderViikko() {
+  const tavoite = S.haeTila().profiili.viikkotavoite;
+  const a = viikonAnnokset(S.juomat());
+  const el = $('#viikko');
+  if (!tavoite) {
+    el.innerHTML = `<div class="viikko-rivi"><span>Tällä viikolla <b>${fi(a)}</b> annosta</span>
+      <button class="linkki" data-n="profiili">Aseta viikkotavoite</button></div>`;
+    return;
+  }
+  const yli = a > tavoite;
+  el.innerHTML = `
+    <div class="viikko-rivi"><span>Tämä viikko <small>(ma–su)</small></span><span><b>${fi(a)}</b> / ${fi(tavoite, 0)} annosta</span></div>
+    <div class="palkki ${yli ? 'yli' : a >= tavoite * 0.8 ? 'lahella' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="${tavoite}" aria-valuenow="${fi(a)}">
+      <span style="width:${Math.min(100, a / tavoite * 100)}%"></span></div>
+    <p class="selite">${yli ? `Viikkotavoite ylittyi ${fi(a - tavoite)} annoksella.` : `Tavoitteeseen on ${fi(tavoite - a)} annosta.`}</p>`;
+}
+
 function renderLista() {
+  renderViikko();
   const nyt = Date.now();
   const lista = S.juomat().filter((j) => j.t >= nyt - 36 * 3600e3).sort((a, b) => b.t - a.t);
   const yht = lista.reduce((s, j) => s + j.g, 0);
@@ -230,6 +261,11 @@ function renderHistoria() {
   const nainen = S.haeTila().profiili.sukupuoli === 'nainen';
   const [korkea, kohtalainen] = nainen ? [16, 7] : [24, 14];   // Käypä hoito, annosta / viikko
   renderTerveys();
+  const tavoite = S.haeTila().profiili.viikkotavoite;
+  const taydet = viikot(S.juomat(), alku, loppu).filter((w) => w.taysi);
+  $('#h-tavoite').textContent = !tavoite ? ''
+    : `Viikkotavoite ${fi(tavoite, 0)} annosta: keskimäärin ${fi(viikossa)} / viikko`
+      + (taydet.length ? `, tavoitteessa ${taydet.filter((w) => w.annokset <= tavoite).length}/${taydet.length} täydestä viikosta.` : '.');
   $('#h-riski').textContent = viikossa >= korkea ? `Keskimääräinen viikkokulutus ylittää korkean riskin rajan (${korkea} annosta).`
     : viikossa >= kohtalainen ? `Keskimääräinen viikkokulutus on kohtalaisen riskin tasolla (yli ${kohtalainen} annosta).` : '';
 }
@@ -292,6 +328,8 @@ function renderProfiili() {
     <label class="leveä">Palamisnopeus: <span id="p-pal-arvo">${fi(p.palaminen * 10, 1)} g / 10 kg / h</span>
       <input id="p-palaminen" type="range" min="0.07" max="0.14" step="0.005" value="${p.palaminen}"></label>
     <label class="valinta-rivi"><input id="p-ruoka" type="checkbox" ${p.ruoka ? 'checked' : ''}> Syön yleensä juodessa (hitaampi imeytyminen)</label>
+    <label class="leveä">Viikkotavoite (annosta / viikko)<input id="p-tavoite" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="Ei tavoitetta" value="${p.viikkotavoite ?? ''}"></label>
+    <p class="selite">1 annos = 12 g alkoholia. Käypä hoito -suosituksen kohtalaisen riskin raja on ${p.sukupuoli === 'nainen' ? 7 : 14} annosta viikossa. Jätä tyhjäksi, jos et halua tavoitetta.</p>
     <p class="selite">Jakautumiskerroin r = ${fi(widmarkR(p), 2)} (Watsonin kehon vesi -kaava). Keskimäärin alkoholia palaa noin 1 g / 10 kg / h.</p>
     <button class="ensisijainen" id="p-tallenna">Tallenna</button>`;
   const laite = S.laitteenTiedot();
@@ -309,7 +347,8 @@ function renderProfiili() {
 function tallennaProfiili() {
   const n = (id) => Number(String($(id).value).replace(',', '.'));
   S.paivitaProfiili({ sukupuoli: $('#p-sukupuoli').value, ika: n('#p-ika'), pituus: n('#p-pituus'), paino: n('#p-paino'),
-    palaminen: n('#p-palaminen'), ruoka: $('#p-ruoka').checked });
+    palaminen: n('#p-palaminen'), ruoka: $('#p-ruoka').checked,
+    viikkotavoite: $('#p-tavoite').value.trim() === '' ? null : Math.max(0, Math.round(n('#p-tavoite'))) });
   ilmoita('Profiili tallennettu');
 }
 
@@ -362,12 +401,24 @@ document.addEventListener('click', async (e) => {
   if (b.dataset.n) return vaihdaNakyma(b.dataset.n);
   if (b.classList.contains('tulos')) {
     const t = tulokset[Number(b.dataset.i)];
-    valittu = { ...t, maara: 1 };
+    valittu = { ...t, maara: 1, pakkaus: t.ml };
     renderValinta();
     $('#valinta').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     return;
   }
   if (b.id === 'peru') { valittu = null; return renderValinta(); }
+  if (b.dataset.koko) { $('#v-ml').value = b.dataset.koko; return paivitaYhteenveto(); }
+  if (b.dataset.saato) {
+    const s = Number(b.dataset.suunta);
+    if (b.dataset.saato === 'ml') {
+      const ml = Number($('#v-ml').value) || valittu.ml;
+      $('#v-ml').value = Math.max(10, Math.min(5000, ml + s * mlAskel(s < 0 ? ml - 1 : ml)));
+    } else {
+      const pct = Number(String($('#v-pct').value).replace(',', '.')) || valittu.pct;
+      $('#v-pct').value = Math.max(0.5, Math.min(80, Math.round((pct + s * 0.5) * 10) / 10));
+    }
+    return paivitaYhteenveto();
+  }
   if (b.dataset.aika) {
     const { maara, ml, pct, nimi } = lueValinta();
     Object.assign(valittu, { maara, ml, pct, nimi });
@@ -435,7 +486,7 @@ document.addEventListener('change', async (e) => {
 
 $('#haku-lomake').addEventListener('submit', (e) => {
   e.preventDefault();
-  if (tulokset[0]) { valittu = { ...tulokset[0], maara: 1 }; renderValinta(); }
+  if (tulokset[0]) { valittu = { ...tulokset[0], maara: 1, pakkaus: tulokset[0].ml }; renderValinta(); }
 });
 
 S.kuuntele(() => renderKaikki());
