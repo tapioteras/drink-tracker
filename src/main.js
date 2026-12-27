@@ -1,6 +1,6 @@
 import './style.css';
 import { ANNOS_G, grammat, levita, promilleHetkella, relevantit, simuloi, widmarkR } from './bac.js';
-import { alkoTila, hae, haeVerkosta, lataa, tuoAlko } from './catalog.js';
+import { alkoTila, hae, haeVerkosta, lataa, omaJuoma, tuoAlko } from './catalog.js';
 import { annosPylvaat, klo, promilleKayra, pv } from './chart.js';
 import * as vienti from './export.js';
 import { maskotti } from './mascot.js';
@@ -60,7 +60,7 @@ function viimeisimmat() {
 function tulosRivi(t, i) {
   const g = grammat(t.ml, t.pct);
   return `<li><button class="tulos" data-i="${i}">
-    <span class="tagi ${t.lahde === 'Alko' ? 'alko' : t.lahde === 'Viimeksi' ? 'oma' : 'kauppa'}">${esc(t.lahde === 'Perus' ? 'Yleinen' : t.lahde)}</span>
+    <span class="tagi ${t.lahde === 'Alko' ? 'alko' : t.lahde === 'Viimeksi' || t.lahde === 'Oma' ? 'oma' : 'kauppa'}">${esc(t.lahde === 'Perus' ? 'Yleinen' : t.lahde === 'Oma' ? 'Oma juoma' : t.lahde)}</span>
     <span class="nimi"><b>${esc(t.nimi)}</b><small>${kokoTeksti(t.ml)} · ${fi(t.pct)} % · ${fi(g / ANNOS_G, 1)} annosta${t.valmistaja ? ' · ' + esc(t.valmistaja) : ''}</small></span>
     <span class="plus" aria-hidden="true">+</span></button></li>`;
 }
@@ -69,7 +69,10 @@ let tulokset = [];
 function renderHaku() {
   const q = $('#haku').value;
   tulokset = hae(q, viimeisimmat(), q.trim() ? 12 : 6);
+  // Always offer a hand-defined drink with the typed name (size and % editable in the next step).
+  if (q.trim()) tulokset.push(omaJuoma(q.trim()));
   $('#tulokset').innerHTML = tulokset.map(tulosRivi).join('')
+    + (q.trim() && !alkoTila() ? '<li class="verkko"><button class="linkki" data-n="profiili">Alkon tuotteita ei ole vielä haussa – tuo Alkon hinnasto Profiili-sivulla</button></li>' : '')
     + (q.trim().length >= 3 ? '<li id="verkko-tulokset" class="verkko">Haetaan kaupan tuotteita verkosta…</li>' : '');
   if (q.trim().length >= 3) haeVerkko(q.trim());
 }
@@ -103,6 +106,7 @@ function renderValinta() {
   const alku = valittu.alku ?? nyt - 2 * 3600e3, loppu = valittu.loppu ?? nyt;
   el.innerHTML = `
     <div class="valinta-otsikko"><b>${esc(valittu.nimi)}</b><button class="linkki" id="peru">Peru</button></div>
+    <label class="leveä">Nimi<input id="v-nimi" type="text" maxlength="80" value="${esc(valittu.nimi)}" autocomplete="off"></label>
     <div class="kentat">
       <label>Määrä<input id="v-maara" type="number" min="1" max="50" value="${valittu.maara ?? 1}" inputmode="numeric"></label>
       <label>Koko (ml)<input id="v-ml" type="number" min="10" max="5000" step="10" value="${valittu.ml}" inputmode="numeric"></label>
@@ -133,7 +137,8 @@ function lueValinta() {
   const maara = Math.max(1, Math.min(50, parseInt($('#v-maara').value, 10) || 1));
   const ml = Number($('#v-ml').value) || valittu.ml;
   const pct = Number(String($('#v-pct').value).replace(',', '.')) || valittu.pct;
-  return { maara, ml, pct, g: grammat(ml, pct) };
+  const nimi = ($('#v-nimi')?.value ?? '').trim() || valittu.nimi;
+  return { maara, ml, pct, nimi, g: grammat(ml, pct) };
 }
 
 function paivitaYhteenveto() {
@@ -142,7 +147,7 @@ function paivitaYhteenveto() {
 }
 
 function lisaaValittu() {
-  const { maara, ml, pct, g } = lueValinta();
+  const { maara, ml, pct, nimi, g } = lueValinta();
   const nyt = Date.now();
   let ajat, vali = null;
   if (aikaTila === 'aika') ajat = Array(maara).fill(new Date($('#v-aika').value).getTime() || nyt);
@@ -152,7 +157,7 @@ function lisaaValittu() {
     ajat = levita(a, l, maara);
     vali = [a, l];
   } else ajat = Array(maara).fill(nyt);
-  S.lisaaJuomat(ajat.map((t) => ({ t, nimi: valittu.nimi, ml, pct, g, lahde: valittu.lahde, tyyppi: valittu.tyyppi || '', vali })));
+  S.lisaaJuomat(ajat.map((t) => ({ t, nimi, ml, pct, g, lahde: valittu.lahde, tyyppi: valittu.tyyppi || '', vali })));
   valittu = null;
   aikaTila = 'nyt';
   $('#haku').value = '';
@@ -340,8 +345,8 @@ document.addEventListener('click', async (e) => {
   }
   if (b.id === 'peru') { valittu = null; return renderValinta(); }
   if (b.dataset.aika) {
-    const { maara, ml, pct } = lueValinta();
-    Object.assign(valittu, { maara, ml, pct });
+    const { maara, ml, pct, nimi } = lueValinta();
+    Object.assign(valittu, { maara, ml, pct, nimi });
     aikaTila = b.dataset.aika;
     return renderValinta();
   }

@@ -69,6 +69,18 @@ export function hae(q, omat = [], max = 30) {
   return osumat.sort((a, b) => b[0] - a[0] || a[1].nimi.length - b[1].nimi.length).slice(0, max).map((x) => x[1]);
 }
 
+/** A drink defined by hand from the typed name; size and % are a sensible guess by type, edited before adding. */
+export function omaJuoma(nimi) {
+  const n = norm(nimi);
+  const [ml, pct, tyyppi] = /kuohu|samppan|cava|prosecco/.test(n) ? [120, 11.5, 'viini']
+    : /viini|wine|rose|glog/.test(n) ? [160, 12.5, 'viini']
+    : /viina|vodka|kossu|konjak|viski|whisky|rommi|gin|likoori|shot/.test(n) ? [40, 40, 'vakevat']
+    : /lonkero/.test(n) ? [330, 5.5, 'lonkero']
+    : /siideri|cider/.test(n) ? [330, 4.7, 'siideri']
+    : [330, 4.7, 'olut'];
+  return { id: 'oma-uusi:' + nimi, nimi, ml, pct, tyyppi, lahde: 'Oma' };
+}
+
 /** Live Open Food Facts search (Finland, alcoholic beverages). */
 export async function haeVerkosta(q, signal) {
   const u = new URL('https://world.openfoodfacts.org/cgi/search.pl');
