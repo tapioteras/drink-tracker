@@ -294,10 +294,15 @@ function renderProfiili() {
     <label class="valinta-rivi"><input id="p-ruoka" type="checkbox" ${p.ruoka ? 'checked' : ''}> Syön yleensä juodessa (hitaampi imeytyminen)</label>
     <p class="selite">Jakautumiskerroin r = ${fi(widmarkR(p), 2)} (Watsonin kehon vesi -kaava). Keskimäärin alkoholia palaa noin 1 g / 10 kg / h.</p>
     <button class="ensisijainen" id="p-tallenna">Tallenna</button>`;
+  const laite = S.laitteenTiedot();
   $('#tili').innerHTML = !S.kirjautuminenKaytossa()
-    ? '<p class="selite">Tiedot tallentuvat vain tälle laitteelle. Google-kirjautuminen ja synkronointi otetaan käyttöön, kun sovellukselle on määritetty Firebase-projekti.</p>'
-    : kayttaja ? `<p>Kirjautunut: <b>${esc(kayttaja.displayName || kayttaja.email)}</b>. Tiedot synkronoituvat laitteiden välillä.</p><button class="toissijainen" id="ulos">Kirjaudu ulos</button>`
-      : '<p class="selite">Kirjaudu, niin profiili ja juomat tallentuvat tilillesi ja näkyvät kaikilla laitteillasi.</p><button class="ensisijainen" id="kirjaudu">Kirjaudu Googlella</button>';
+    ? '<p class="selite">Käytät Tikkaa ilman kirjautumista: tiedot tallentuvat vain tälle laitteelle (selaimen tallennustilaan). Google-kirjautuminen ja synkronointi otetaan käyttöön, kun sovellukselle on määritetty Firebase-projekti.</p>'
+    : kayttaja ? `<p>Kirjautunut: <b>${esc(kayttaja.displayName || kayttaja.email)}</b>. Tiedot synkronoituvat laitteiden välillä.</p>
+        ${laite ? `<p class="selite">Tällä laitteella on ${laite.maara ? kirjauksia(laite.maara) : 'profiili'} ilman tiliä.</p><button class="ensisijainen" id="siirra">Siirrä laitteen tiedot tilille</button>` : ''}
+        <button class="toissijainen" id="ulos">Kirjaudu ulos</button>
+        <p class="selite">Uloskirjautuminen poistaa tilin tiedot tältä laitteelta. Ne säilyvät tililläsi.</p>`
+      : `<p class="selite">Voit käyttää Tikkaa ilman kirjautumista: tiedot tallentuvat vain tälle laitteelle. Kirjautumalla profiili ja juomat tallentuvat tilillesi ja näkyvät kaikilla laitteillasi – laitteelle tehdyt kirjaukset voit siirtää tilille kirjautumisen jälkeen.</p>
+        <button class="ensisijainen" id="kirjaudu">Kirjaudu Googlella</button>`;
   $('#alko-tila').textContent = alko ? `Alkon valikoima tuotu: ${alko.maara} tuotetta (${pv(new Date(alko.tuotu).getTime())})` : 'Alkon valikoimaa ei ole vielä tuotu.';
 }
 
@@ -325,8 +330,27 @@ function vaihdaNakyma(n) {
   window.scrollTo(0, 0);
 }
 
+const kirjauksia = (n) => `${n} ${n === 1 ? 'kirjaus' : 'kirjausta'}`;
+
+/** After sign-in: offer to move the drinks recorded without an account to the account. */
+function renderSiirto() {
+  const el = $('#siirto');
+  const t = S.laitteenTiedot();
+  if (!t || t.ohitettu) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `
+    <p><b>Siirretäänkö tämän laitteen tiedot tilillesi?</b></p>
+    <p class="selite">Laitteella on ${t.maara ? kirjauksia(t.maara) : 'profiili'}, jotka on tehty ilman kirjautumista.
+      Siirron jälkeen ne tallentuvat tilillesi ja näkyvät kaikilla laitteillasi.</p>
+    <div class="napit-rivi">
+      <button class="ensisijainen" id="siirra">Siirrä tilille</button>
+      <button class="toissijainen" id="ohita-siirto">Ei nyt</button>
+    </div>`;
+}
+
 function renderKaikki() {
   renderOtsikko();
+  renderSiirto();
   if (nakyma === 'tanaan') renderLista();
   if (nakyma === 'historia') renderHistoria();
   if (nakyma === 'profiili') renderProfiili();
@@ -372,6 +396,13 @@ document.addEventListener('click', async (e) => {
   if (b.id === 'p-tallenna') return tallennaProfiili();
   if (b.id === 'kirjaudu') { try { await S.kirjaudu(); } catch (err) { ilmoita('Kirjautuminen ei onnistunut'); console.warn(err); } return; }
   if (b.id === 'ulos') { await S.kirjauduUlos(); return renderProfiili(); }
+  if (b.id === 'siirra') {
+    b.disabled = true;
+    try { const n = await S.siirraLaitteenTiedot(); ilmoita(n ? `${kirjauksia(n)} siirretty tilillesi` : 'Profiili siirretty tilillesi'); }
+    catch (err) { ilmoita('Siirto ei onnistunut – yritä uudelleen'); console.warn(err); b.disabled = false; }
+    return renderKaikki();
+  }
+  if (b.id === 'ohita-siirto') { S.ohitaSiirto(); return ilmoita('Voit siirtää tiedot myöhemmin Profiili-sivulta'); }
   if (b.id === 'vie-csv') return vienti.csv(S.juomat());
   if (b.id === 'vie-json') return vienti.json(S.juomat(), S.haeTila().profiili);
   if (b.id === 'vie-terveys') return vieTerveyteen();
@@ -415,4 +446,8 @@ await lataa(import.meta.env.BASE_URL);
 renderHaku();
 vaihdaNakyma(S.haeTila().profiiliAsetettu ? 'tanaan' : 'profiili');
 tarkistaPaluu();
-S.alustaFirebase(() => renderKaikki()).catch((e) => console.warn('Firebase', e));
+S.alustaFirebase((user) => {
+  renderKaikki();
+  const t = user && S.laitteenTiedot();
+  if (t && !t.ohitettu) $('#siirto').scrollIntoView({ block: 'start', behavior: 'smooth' });   // show the move prompt
+}).catch((e) => console.warn('Firebase', e));

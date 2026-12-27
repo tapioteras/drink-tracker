@@ -7,3 +7,6 @@ export const firebaseConfig = env.VITE_FIREBASE_API_KEY ? {
   projectId: env.VITE_FIREBASE_PROJECT_ID,
   appId: env.VITE_FIREBASE_APP_ID,
 } : null;
+
+/** Local development/tests: VITE_FIREBASE_EMULATOR=127.0.0.1 uses the Auth (9099) and Firestore (8080) emulators. */
+export const emulaattori = env.VITE_FIREBASE_EMULATOR || null;

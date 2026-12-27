@@ -1,17 +1,21 @@
 // Local-first storage (localStorage) with optional Firestore sync behind Google sign-in.
+// Without an account everything is kept on this device (guest store). A signed-in user has a separate local
+// cache of their account; the guest data is moved to the account only when the user chooses to.
 // Firestore layout: users/{uid} = {profiili}, users/{uid}/juomat/{id} = drink. Rules: only the owner can read/write.
-import { firebaseConfig } from './firebase-config.js';
+import { emulaattori, firebaseConfig } from './firebase-config.js';
 
-const AVAIN = 'tikka:v1';
+const VIERAS = 'tikka:v1';                       // guest data (no account) on this device
+const tiliAvain = (uid) => `tikka:v1:u:${uid}`;  // local cache of a signed-in account
 const OLETUSPROFIILI = { sukupuoli: 'mies', ika: 40, pituus: 180, paino: 80, palaminen: 0.1, ruoka: true };
 
+let AVAIN = VIERAS;
 let tila = lue();
 const kuuntelijat = new Set();
 let fb = null;           // {auth, db, fs, user}
 
-function lue() {
+function lue(avain = AVAIN) {
   try {
-    const d = JSON.parse(localStorage.getItem(AVAIN));
+    const d = JSON.parse(localStorage.getItem(avain));
     if (d) return { ...d, profiili: { ...OLETUSPROFIILI, ...d.profiili }, juomat: d.juomat || [], profiiliAsetettu: !!d.profiiliAsetettu };
   } catch { /* corrupted -> defaults */ }
   return { profiili: { ...OLETUSPROFIILI }, juomat: [], profiiliAsetettu: false };
@@ -84,6 +88,44 @@ export function peruTerveysEra() {
 
 export const terveysViimeksi = () => tila.terveysViimeksi || null;
 
+// ---------------------------------------------------------------- Guest data -> account
+/** Guest data on this device that is not on the signed-in account yet (null when nothing to move). */
+export function laitteenTiedot() {
+  if (!fb?.user) return null;
+  const v = lue(VIERAS);
+  const maara = v.juomat.filter((j) => !j.poistettu).length;
+  if (!maara && !v.profiiliAsetettu) return null;
+  return { maara, profiili: v.profiiliAsetettu, ohitettu: v.siirtoOhitettu === fb.user.uid };
+}
+
+/** Moves the guest data to the signed-in account (merge, newest wins) and clears it from the guest store. */
+export async function siirraLaitteenTiedot() {
+  if (!fb?.user) throw new Error('Ei kirjautunut');
+  const v = lue(VIERAS);
+  const ids = new Map(tila.juomat.map((j) => [j.id, j]));
+  for (const j of v.juomat) {
+    const oma = ids.get(j.id);
+    if (!oma || (j.muokattu || 0) > (oma.muokattu || 0)) ids.set(j.id, j);
+  }
+  tila.juomat = [...ids.values()];
+  if (v.profiiliAsetettu && (!tila.profiiliAsetettu || (v.profiiliMuokattu || 0) > (tila.profiiliMuokattu || 0))) {
+    Object.assign(tila, { profiili: v.profiili, profiiliAsetettu: true, profiiliMuokattu: v.profiiliMuokattu || Date.now() });
+  }
+  tallenna();
+  await synkronoi();
+  localStorage.removeItem(VIERAS);
+  tallenna();
+  return v.juomat.filter((j) => !j.poistettu).length;
+}
+
+/** "Not now": don't ask again for this account on this device (the move stays available in the profile). */
+export function ohitaSiirto() {
+  if (!fb?.user) return;
+  const v = lue(VIERAS);
+  localStorage.setItem(VIERAS, JSON.stringify({ ...v, siirtoOhitettu: fb.user.uid }));
+  kuuntelijat.forEach((f) => f(tila));
+}
+
 export function tuoJuomat(lista) {
   const ids = new Set(tila.juomat.map((j) => j.id));
   const uudet = lista.filter((j) => j && j.id && !ids.has(j.id) && typeof j.t === 'number');
@@ -109,10 +151,18 @@ export async function alustaFirebase(onMuutos) {
   const app = initializeApp(firebaseConfig);
   const auth = authM.getAuth(app);
   const db = fs.getFirestore(app);
+  if (emulaattori) {
+    authM.connectAuthEmulator(auth, `http://${emulaattori}:9099`, { disableWarnings: true });
+    fs.connectFirestoreEmulator(db, emulaattori, 8080);
+  }
   fb = { auth, authM, db, fs, user: null };
   authM.onAuthStateChanged(auth, async (user) => {
     fb.user = user;
-    if (user) await synkronoi();
+    // Switch between the guest store and the account's own cache.
+    AVAIN = user ? tiliAvain(user.uid) : VIERAS;
+    tila = lue();
+    tallenna();
+    if (user) await synkronoi().catch((e) => console.warn('sync', e));
     onMuutos?.(user);
   });
 }
@@ -123,7 +173,9 @@ export async function kirjaudu() {
 }
 
 export async function kirjauduUlos() {
+  const uid = fb.user?.uid;
   await fb.authM.signOut(fb.auth);
+  if (uid) localStorage.removeItem(tiliAvain(uid));   // the account stays in the cloud, not on a shared device
 }
 
 async function synkronoi() {
@@ -146,12 +198,11 @@ async function synkronoi() {
   }
   tila.juomat = [...paikalliset.values()];
   tallenna();
-  const batch = fs.writeBatch(db);
-  let n = 0;
-  for (const j of tila.juomat) {
-    const e = etaJuomat.get(j.id);
-    if (!e || (j.muokattu || 0) > (e.muokattu || 0)) { batch.set(fs.doc(db, 'users', user.uid, 'juomat', j.id), j); n++; }
-    if (n >= 450) break;
+  // Upload everything newer than the cloud copy, in batches (Firestore allows 500 writes per batch).
+  const lahetettavat = tila.juomat.filter((j) => { const e = etaJuomat.get(j.id); return !e || (j.muokattu || 0) > (e.muokattu || 0); });
+  for (let i = 0; i < lahetettavat.length; i += 450) {
+    const batch = fs.writeBatch(db);
+    lahetettavat.slice(i, i + 450).forEach((j) => batch.set(fs.doc(db, 'users', user.uid, 'juomat', j.id), j));
+    await batch.commit();
   }
-  if (n) await batch.commit();
 }

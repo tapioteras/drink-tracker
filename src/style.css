@@ -134,3 +134,7 @@ button:disabled { opacity: .5; cursor: default; }
 .ohje h3 { font-family: var(--otsikko); font-size: 16px; margin: 14px 0 4px; }
 .ohje ol { padding-left: 22px; margin: 6px 0; }
 .ohje li { margin: 4px 0; }
+
+.siirto p { margin: 4px 0; }
+.napit-rivi { display: flex; gap: 10px; margin-top: 10px; }
+.napit-rivi > * { flex: 1; }
